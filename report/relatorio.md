@@ -1,130 +1,43 @@
-# Tempo de resposta de um servidor TCP em Python
+---
+title: "Tempo de resposta de um servidor TCP em Python"
+subtitle: "Trabalho prático de Redes de Computadores (DCC042) — UFJF"
+author:
+  - Sara Ingrid Sousa Oliveira Afonso
+  - Angélica Mendes Coutinho
+  - Gabriel dos Reis Cunha
+date: "Dezembro de 2026"
+lang: pt-BR
+geometry: margin=2.3cm
+fontsize: 11pt
+---
 
-**Aluno(s):** [preencher]  
-**Disciplina:** Redes de Computadores  
-**Professor(a):** [preencher]  
-**Instituição:** Universidade Federal de Juiz de Fora (UFJF)  
-**Data:** 13/12/2026
+**Professor:** Alex Borges Vieira  
+**Instituição:** Universidade Federal de Juiz de Fora (UFJF)
 
 ## Resumo
 
-Este trabalho avalia o comportamento de um servidor TCP implementado em Python
-quando acessado por diferentes quantidades de clientes simultaneos. Foi criado
-um servidor concorrente do tipo echo e um programa de benchmark capaz de medir
-o tempo de ida e volta de cada requisicao. Os experimentos consideram os
-cenarios de 1, 2, 5, 10, 20 e 50 clientes. Sao analisadas a mediana, a media, o
-percentil 95, o percentil 99 e o throughput. Nas medicoes realizadas, a mediana
-passou de 0,0545 ms com um cliente para 1,7353 ms com 50 clientes. O maior
-throughput, aproximadamente 31.132 requisicoes por segundo, foi observado com
-cinco clientes. As 132.000 requisicoes medidas foram concluidas sem erros.
+O trabalho avalia como a concorrência altera o tempo de resposta e a vazão de um servidor TCP em Python. O servidor devolve a mensagem recebida e o cliente mede o tempo de ida e volta de cada requisição. Na rodada local de 13/12/2026, foram medidas 132.000 requisições em seis níveis de concorrência, sem erros registrados. Entre 1 e 50 clientes, a mediana subiu de 0,0545 ms para 1,7353 ms. A maior vazão média observada foi de 31.132 requisições por segundo, com cinco clientes.
 
-**Palavras-chave:** TCP; Python; latencia; concorrencia; cliente-servidor.
+**Palavras-chave:** TCP; sockets; latência; concorrência; vazão.
 
-## 1. Introducao
+## 1. Objetivo e relação com a disciplina
 
-O protocolo TCP oferece comunicacao confiavel e orientada a conexao entre
-aplicacoes. Entretanto, o tempo necessario para atender uma requisicao pode
-variar conforme a quantidade de clientes, o processamento realizado pelo
-servidor e os recursos disponiveis na maquina. Por isso, medir somente uma
-requisicao isolada nao descreve completamente o comportamento de um servidor.
+Investigar como o aumento de clientes simultâneos afeta o tempo de resposta e a quantidade de requisições concluídas por segundo. A implementação aplica o modelo cliente-servidor e a comunicação por sockets. Como TCP entrega um fluxo de bytes, não mensagens separadas, a aplicação envia um cabeçalho de quatro bytes com o tamanho de cada mensagem. O receptor lê o cabeçalho e depois o corpo completo, mesmo que os bytes cheguem em leituras diferentes.
 
-Este trabalho apresenta um experimento controlado para observar como o aumento
-da concorrencia afeta a latencia e a vazao de um servidor TCP escrito em Python.
+A hipótese era que a vazão aumentaria inicialmente com mais clientes e que, a partir de certo ponto, mais concorrência elevaria a latência sem aumentar a capacidade de atendimento.
 
-## 2. Objetivo
+## 2. Metodologia
 
-O objetivo geral e comparar o tempo de resposta de um servidor TCP com um
-cliente e com varios clientes simultaneos.
+O servidor usa `socketserver`, com uma thread por conexão. Cada cliente abre uma conexão TCP e a mantém durante o cenário. Depois de 20 mensagens de aquecimento por cliente, uma barreira sincroniza o início da medição. São enviadas 300 mensagens medidas por cliente, com corpo de 1.024 bytes. Cada cliente espera a resposta antes de enviar a próxima mensagem. Essa estratégia não mede a abertura da conexão nem inclui o aquecimento.
 
-Os objetivos especificos sao:
+O cronômetro no cliente (`time.perf_counter_ns()`) mede do instante anterior ao envio até a leitura da resposta completa. A resposta ainda é comparada à mensagem enviada antes de registrar sucesso, mas o custo dessa validação não entra no tempo medido. O p95 é o valor abaixo do qual ficam aproximadamente 95% dos tempos registrados. A vazão de cada repetição é calculada dividindo as respostas bem-sucedidas pelo tempo total da fase medida; a tabela mostra a média das cinco repetições. Os percentis e a mediana são calculados sobre as requisições bem-sucedidas agrupadas por cenário.
 
-- implementar um protocolo simples de requisicao e resposta;
-- sincronizar a execucao de multiplos clientes;
-- registrar individualmente a latencia das requisicoes;
-- calcular medidas estatisticas e throughput;
-- representar os resultados graficamente.
+Foram ensaiados 1, 2, 5, 10, 20 e 50 clientes. O cliente e o servidor rodaram no mesmo computador, via `127.0.0.1:5000`: AMD Ryzen 7 4800HS, 15,4 GB de RAM, Windows 64 bits (10.0.26300.0) e Python 3.12.10.
 
-## 3. Hipotese
+## 3. Resultados
 
-Espera-se que a latencia seja baixa e estavel com um unico cliente. Com o
-aumento do numero de clientes simultaneos, espera-se crescimento principalmente
-nos percentis mais altos. O throughput deve aumentar enquanto houver capacidade
-disponivel e estabilizar quando o servidor ou o sistema operacional se tornar o
-gargalo do experimento.
-
-## 4. Metodologia
-
-### 4.1 Ambiente
-
-Configuração registrada na rodada inicial; atualizar após uma nova rodada definitiva:
-
-| Item | Configuracao |
-|---|---|
-| Processador | AMD Ryzen 7 4800HS with Radeon Graphics |
-| Memoria RAM | 15,4 GB |
-| Sistema operacional | Microsoft Windows 64 bits, versao 10.0.26300.0 |
-| Versao do Python | 3.12.10 |
-| Endereco do servidor | 127.0.0.1 |
-| Porta TCP | 5000 |
-
-O cliente e o servidor foram executados na mesma maquina. Essa escolha reduz a
-variabilidade causada por uma rede externa, mas faz com que os resultados
-representem principalmente o desempenho do Python, do sistema operacional e do
-mecanismo de concorrencia local.
-
-### 4.2 Servidor
-
-O servidor foi implementado com a biblioteca socketserver. Uma nova thread e
-usada para cada conexao de cliente. As conexoes permanecem abertas durante cada
-cenario, permitindo que a metrica principal exclua o custo de estabelecimento
-da conexao TCP.
-
-Cada mensagem possui um cabecalho de quatro bytes, em ordem de bytes de rede,
-contendo o tamanho do corpo. Esse enquadramento e necessario porque o TCP e um
-fluxo de bytes e nao preserva, por si so, os limites entre mensagens.
-
-### 4.3 Clientes e medicao
-
-Cada cliente executa 20 requisicoes de aquecimento e 300 requisicoes medidas. O
-corpo enviado possui 1.024 bytes. Uma barreira de sincronizacao garante que
-todos os clientes estejam conectados e aquecidos antes do inicio simultaneo da
-fase medida.
-
-O tempo de resposta e medido no cliente com time.perf_counter_ns(), desde o
-instante imediatamente anterior ao envio ate o recebimento completo e a
-validacao da resposta.
-
-Foram usados os seguintes niveis de concorrencia:
-
-| Cenario | Clientes simultaneos |
-|---|---:|
-| A | 1 |
-| B | 2 |
-| C | 5 |
-| D | 10 |
-| E | 20 |
-| F | 50 |
-
-Cada cenario foi repetido cinco vezes. As requisicoes de aquecimento nao foram
-incluidas nos calculos.
-
-### 4.4 Metricas
-
-Foram calculadas a media, a mediana, os percentis 95 e 99, o desvio-padrao, o
-minimo, o maximo e o throughput em requisicoes por segundo. A mediana descreve
-uma requisicao tipica, enquanto o percentil 95 ajuda a identificar a degradacao
-percebida nas requisicoes mais lentas.
-
-O [CSV consolidado](dados/summary.csv) registra a rodada original.
-
-## 5. Resultados
-
-Foram registradas 132.000 requisicoes validas e nenhum erro de comunicacao. A
-tabela apresenta os resultados consolidados das cinco repeticoes de cada
-cenario.
-
-| Clientes | Mediana (ms) | P95 (ms) | Throughput medio (req/s) |
-|---:|---:|---:|---:|
+| Clientes simultâneos | Mediana (ms) | P95 (ms) | Vazão média (req/s) |
+| ---: | ---: | ---: | ---: |
 | 1 | 0,0545 | 0,1111 | 14.777,84 |
 | 2 | 0,0657 | 0,1219 | 25.777,39 |
 | 5 | 0,1437 | 0,2536 | 31.131,75 |
@@ -132,47 +45,24 @@ cenario.
 | 20 | 0,6567 | 1,3411 | 27.386,53 |
 | 50 | 1,7353 | 3,6350 | 26.193,63 |
 
-![Latencia e throughput por quantidade de clientes](dados/benchmark.png)
+![Latência e vazão por quantidade de clientes na rodada local de 13/12/2026.](dados/benchmark.png){width=97%}
 
-## 6. Discussao
+A rodada totalizou 132.000 respostas válidas, sem erros registrados. Os dados consolidados da rodada original estão em `report/dados/summary.csv`.
 
-A mediana aumentou aproximadamente 31,8 vezes entre os cenarios de um e 50
-clientes. O percentil 95 apresentou comportamento semelhante, passando de
-0,1111 ms para 3,6350 ms. A diferenca entre a mediana e o p95 cresceu com a
-concorrencia, indicando maior variabilidade e espera nas requisicoes mais
-lentas.
+## 4. Discussão e conclusão
 
-O throughput cresceu de aproximadamente 14.778 requisicoes por segundo com um
-cliente para 31.132 com cinco clientes. A partir desse ponto, o throughput caiu
-e ficou entre aproximadamente 26 mil e 28 mil requisicoes por segundo. Isso
-indica que o servidor atingiu sua regiao de saturacao: adicionar clientes
-continuou aumentando a latencia, mas nao aumentou a quantidade total de
-requisicoes processadas por segundo.
+Entre 1 e 50 clientes, a mediana aumentou cerca de 31,8 vezes, e a distância entre a mediana e o p95 também cresceu. Isso mostra que as respostas mais lentas se afastaram ainda mais do tempo típico. A vazão mais que dobrou de 1 para 5 clientes, depois caiu para uma faixa de aproximadamente 26 mil a 28 mil requisições por segundo. O padrão sustenta a hipótese nesta configuração, mas não permite atribuir a queda a um gargalo específico, como CPU, threads ou sistema operacional, sem medir esses componentes.
 
-Os resultados nao devem ser generalizados diretamente para uma rede real. O uso
-do endereco de loopback elimina atrasos de roteadores, enlaces fisicos,
-congestionamento externo e perda de pacotes. Alem disso, o servidor apenas
-devolve o conteudo recebido e nao executa regras de negocio, consultas a banco
-de dados ou processamento intensivo.
+O teste local não mede atrasos de Wi-Fi, Ethernet, roteadores ou caminhos de rede. Além disso, o servidor só devolve os bytes que recebe. Portanto, os números não devem ser generalizados para outra máquina, uma rede real ou aplicações que realizem processamento adicional.
 
-## 7. Conclusao
+## 5. Extensão: comparação em rede local
 
-O experimento permitiu observar de forma controlada a relacao entre concorrencia,
-latencia e throughput em um servidor TCP escrito em Python. A hipotese foi
-confirmada: o aumento inicial da concorrencia elevou o throughput, mas, depois
-do ponto de maior vazao com cinco clientes, novos clientes elevaram a latencia
-sem produzir ganho de capacidade. O cenario de 50 clientes apresentou mediana
-de 1,7353 ms e p95 de 3,6350 ms, sem erros de comunicacao.
+O projeto também permite executar a mesma carga com cliente e servidor em dois computadores da mesma rede. Cada rodada cria um diretório com os registros, o resumo e os parâmetros usados. A comparação gera um gráfico de p95 e vazão por volume de clientes e rejeita pares com cargas diferentes, cenários incompletos ou erros registrados.
 
-Como trabalhos futuros, o mesmo benchmark pode ser executado entre duas
-maquinas, com diferentes tamanhos de mensagem, com processamento adicional ou
-com uma implementacao assincrona baseada em asyncio.
+O fluxo foi validado com processos separados na mesma máquina. Não foi realizada, nesta entrega, medição entre dois computadores físicos; por isso não há resultados de rede local neste relatório. Para uma comparação mais informativa, mantenha o mesmo servidor físico, versão do Python, tamanho da mensagem, repetições e atraso configurado. Registre o tipo de conexão e as características do segundo computador; a mudança de máquina do cliente também pode afetar o resultado.
 
-## Referencias
+## Referências
 
-- PYTHON SOFTWARE FOUNDATION. Python documentation: socket. Disponivel em:
-  https://docs.python.org/3/library/socket.html. Acesso em: 13 dez. 2026.
-- PYTHON SOFTWARE FOUNDATION. Python documentation: socketserver. Disponivel em:
-  https://docs.python.org/3/library/socketserver.html. Acesso em: 13 dez. 2026.
-- PYTHON SOFTWARE FOUNDATION. Python documentation: time. Disponivel em:
-  https://docs.python.org/3/library/time.html. Acesso em: 13 dez. 2026.
+- Python Software Foundation. [Documentação de `socket`](https://docs.python.org/3/library/socket.html).
+- Python Software Foundation. [Documentação de `socketserver`](https://docs.python.org/3/library/socketserver.html).
+- Python Software Foundation. [Documentação de `time`](https://docs.python.org/3/library/time.html).
