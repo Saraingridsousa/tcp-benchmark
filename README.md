@@ -30,17 +30,50 @@ O modo rápido inicia e encerra o servidor automaticamente e usa apenas a própr
 
 ## Resultados e testes
 
-- `results/raw_results.csv`: uma linha por requisição medida.
-- `results/summary.csv`: média, mediana, p95, p99, desvio-padrão, extremos, erros e requisições por segundo.
-- `results/benchmark.png`: gráfico da execução mais recente.
+Cada execução cria uma pasta nova dentro de `results/` e mostra seu caminho no terminal. Assim, repetir o teste não apaga as medições anteriores:
 
-Cada execução substitui os arquivos em `results/`, que ficam fora do Git. A [rodada original](report/dados/summary.csv) e seu [gráfico](report/dados/benchmark.png) ficam separados junto ao [rascunho do relatório](report/relatorio.md). Os registros brutos da rodada original permanecem no ZIP recebido.
+- `raw_results.csv`: registros das requisições.
+- `summary.csv`: mediana, p95, p99, erros e vazão por nível de concorrência.
+- `benchmark.png`: gráfico da rodada.
+- `rodada.json`: configurações, ambiente do cliente e estado da execução.
+
+A [rodada original](report/dados/summary.csv) e seu [gráfico](report/dados/benchmark.png) ficam junto ao [relatório](report/relatorio.md) e não são alterados por novas execuções. O CSV bruto da rodada original foi preservado no ZIP original.
 
 Para executar os testes:
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
+
+## Comparar localhost com uma rede local
+
+Use **dois computadores com autorização na mesma rede privada**. Não exponha a porta à internet nem direcione o benchmark a outros serviços. Faça o primeiro ensaio no computador A, com cliente e servidor juntos:
+
+```powershell
+.\.venv\Scripts\python.exe run_experiment.py --quick
+```
+
+Anote o caminho impresso como **Rodada concluída**. Ainda no computador A, inicie o servidor manualmente, substituindo **192.168.1.20** pelo IPv4 privado desse computador (no Windows, veja com `ipconfig`):
+
+```powershell
+.\.venv\Scripts\python.exe server.py --host 192.168.1.20 --port 5000
+```
+
+No computador B, com o projeto e as dependências instalados, rode:
+
+```powershell
+.\.venv\Scripts\python.exe run_experiment.py --quick --remoto --host 192.168.1.20 --servidor "Computador A" --conexao "Wi-Fi"
+```
+
+Informe o tipo real de conexão. Se a porta não estiver acessível, verifique se as duas máquinas estão na mesma rede e se a política dela permite a conexão; não desative o firewall. Encerre o servidor com **Ctrl+C** ao terminar. Para medir a carga completa, remova `--quick` **das duas rodadas**. Use a mesma configuração de atraso; os exemplos usam zero.
+
+Coloque as duas pastas de resultados no mesmo computador. Passe os caminhos completos entre aspas ou use os caminhos relativos à raiz do projeto:
+
+```powershell
+.\.venv\Scripts\python.exe compare_runs.py "results/PASTA-LOCAL" "results/PASTA-REMOTA"
+```
+
+O comparador cria uma terceira pasta com `comparacao.csv`, `comparacao.png` e `comparacao.json`. Só compara medições completas, sem erros e com a mesma carga. O gráfico confronta p95 (ms) e vazão média (req/s). Registre também as diferenças entre os computadores: nem toda diferença de tempo se deve à rede.
 
 ## Onde mexer
 
@@ -50,6 +83,7 @@ Para executar os testes:
 | `protocol.py` | Enquadramento das mensagens com cabeçalho de 4 bytes |
 | `benchmark.py` | Clientes simultâneos, medições e CSV bruto |
 | `plot_results.py` | Consolidação das medições e geração do gráfico |
-| `run_experiment.py` | Execução completa em um comando |
+| `run_experiment.py` | Rodada local ou remota e registro dos parâmetros |
+| `compare_runs.py` | Compara p95 e vazão de duas rodadas |
 
 Os resultados medidos em `localhost` descrevem a máquina usada, não uma rede externa. Registre sistema operacional, versão do Python, hardware e parâmetros ao comparar futuras rodadas.
