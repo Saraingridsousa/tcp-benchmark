@@ -1,6 +1,16 @@
-# TCP Benchmark em Python
+# Tempo de resposta de um servidor TCP em Python
 
-Trabalho de Redes de Computadores da UFJF: como o tempo de resposta de um servidor TCP muda quando vários clientes fazem requisições ao mesmo tempo?
+Trabalho da disciplina de **Redes de Computadores** da Universidade Federal de Juiz de Fora (UFJF).
+
+**Integrantes**
+
+- Sara Ingrid Sousa Oliveira Afonso
+- Angélica Mendes Coutinho
+- Gabriel Cunha
+
+## Objetivo
+
+Investigar como o tempo de resposta de um servidor TCP muda quando vários clientes fazem requisições ao mesmo tempo.
 
 O servidor devolve ao cliente a mesma mensagem que recebe. O benchmark mede o **tempo de ida e volta (RTT)** de cada mensagem e quantas requisições são concluídas por segundo. A conexão já está aberta e as requisições de aquecimento ficam fora da medição.
 
