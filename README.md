@@ -6,7 +6,7 @@ Trabalho da disciplina de **Redes de Computadores** da Universidade Federal de J
 
 - Sara Ingrid Sousa Oliveira Afonso
 - Angélica Mendes Coutinho
-- Gabriel Cunha
+- Gabriel dos Reis Cunha
 
 ## Objetivo
 
