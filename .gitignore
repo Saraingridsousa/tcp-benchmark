@@ -8,3 +8,7 @@ results/*.png
 .pytest_cache/
 .env
 .env.*
+
+# Cada rodada e comparação gera um diretório próprio.
+results/*
+!results/.gitkeep
